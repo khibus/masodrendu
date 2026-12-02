@@ -88,9 +88,9 @@ function londonAtom(cx, cy, r, o, t, which){
   });
   // töltésfeliratok
   if (Math.abs(o) > r*0.07){
-    const s = Math.sign(o);
-    txt('δ−', cx + s*r*.5, cy - r - 14, 'bold 20px system-ui', '#0a7f9c');
-    txt('δ+', cx - s*r*.5, cy - r - 14, 'bold 20px system-ui', '#d62839');
+    const sg = Math.sign(o);
+    txt('−', cx + sg*r*.5, cy - r - 14, 'bold 26px system-ui', '#0a7f9c');
+    txt('+', cx - sg*r*.5, cy - r - 14, 'bold 26px system-ui', '#d62839');
   }
 }
 function drawLondon(t){
@@ -130,8 +130,8 @@ function drawDipole(t){
     ctx.strokeStyle = '#7b8aa8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, p.y); ctx.lineTo(hx, p.y); ctx.stroke();
     circ(cx, p.y, 19, '#7fd36b', '#4aa23a', 2); txt('Cl', cx, p.y, 'bold 13px system-ui', '#1f4d16');
     circ(hx, p.y, 10, '#eef2fa', '#9aa8c4', 2); txt('H', hx, p.y, 'bold 11px system-ui', '#33415c');
-    txt('δ−', cx, p.y - 30, 'bold 14px system-ui', '#0a7f9c');
-    txt('δ+', hx + 2, p.y - 22, 'bold 14px system-ui', '#d62839');
+    txt('−', cx, p.y - 30, 'bold 22px system-ui', '#0a7f9c');
+    txt('+', hx + 2, p.y - 22, 'bold 22px system-ui', '#d62839');
   });
   txt('HCl – poláris molekulák (állandó dipólus)', W/2, 26, 'bold 17px system-ui', '#2b2d42');
   $('read').textContent = '';
@@ -160,7 +160,7 @@ function molecule(cx, cy, d, hAngles, lpAngles, t, labelHs){
   hAngles.forEach((a, i) => {
     const r = a*Math.PI/180, hx = cx + Math.cos(r)*58, hy = cy + Math.sin(r)*58;
     circ(hx, hy, 14, '#eef2fa', '#9aa8c4', 2); txt('H', hx, hy, 'bold 13px system-ui', '#33415c');
-    if (labelHs && i === 0 && d.ok) txt('δ+', hx, hy - 24, 'bold 16px system-ui', '#d62839');
+    if (labelHs && i === 0 && d.ok) txt('+', hx, hy - 24, 'bold 24px system-ui', '#d62839');
   });
   lpAngles.forEach((a, i) => {
     const r = a*Math.PI/180, ux = Math.cos(r), uy = Math.sin(r), px = cx + ux*(R+11), py = cy + uy*(R+11);
@@ -173,7 +173,7 @@ function drawHB(t){
   molecule(dx, cy, d, DON[d.n], [], t, true);
   molecule(ax, cy, d, ACC[d.n], LPA[d.lp], t, false);
   if (d.ok){
-    txt('δ−', dx, cy - 44, 'bold 16px system-ui', '#0a7f9c');
+    txt('−', dx, cy - 44, 'bold 24px system-ui', '#0a7f9c');
     const x0 = dx + 58 + 14 + 3, x1 = ax - 27 - 18;
     ctx.setLineDash([6,5]); ctx.strokeStyle = '#ff9500'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x1, cy); ctx.stroke(); ctx.setLineDash([]);
@@ -189,21 +189,47 @@ function drawHB(t){
   $('read').textContent = '';
 }
 
+/* ================= 5. ERŐSSÉG ================= */
+const STR = [
+  {n:'Diszperziós kölcsönhatás', a:0.01, b:12, col:'#b08900'},
+  {n:'Dipólus–dipólus kölcsönhatás', a:0.8, b:12, col:'#e07a00'},
+  {n:'Hidrogénkötés', a:8, b:40, col:'#e63946'},
+  {n:'Elsőrendű kötés', a:80, b:850, col:'#3b6cf0'}
+];
+const sx = v => 150 + (Math.log10(v) + 2)/5*470;
+function drawStr(t){
+  ctx.strokeStyle = '#dbe4f3'; ctx.lineWidth = 1;
+  [0.01,0.1,1,10,100,1000].forEach(v => {
+    ctx.beginPath(); ctx.moveTo(sx(v), 50); ctx.lineTo(sx(v), 290); ctx.stroke();
+    txt(String(v).replace('.', ','), sx(v), 304, '12px system-ui', '#6b7691');
+  });
+  txt('kötési energia (kJ/mol, logaritmikus skála, közelítő tartományok)', W/2, 330, '12px system-ui', '#6b7691');
+  STR.forEach((s, i) => {
+    const y = 80 + i*58;
+    txt(s.n, 8, y - 20, 'bold 13px system-ui', '#2b2d42', 'left');
+    ctx.fillStyle = s.col; ctx.beginPath(); ctx.roundRect(sx(s.a), y - 12, sx(s.b) - sx(s.a), 24, 8); ctx.fill();
+    txt(String(s.a).replace('.', ',') + '–' + s.b, (sx(s.a) + sx(s.b))/2, y, 'bold 12px system-ui', '#fff');
+  });
+  $('read').textContent = '';
+}
+
 /* ================= vezérlés ================= */
 const MODES = [
-  {k:'london', name:'1. Diszperziós', draw:drawLondon},
+  {k:'london', name:'1. Diszperziós kölcsönhatás', draw:drawLondon},
   {k:'dipole', name:'2. Dipólus–dipólus', draw:drawDipole},
-  {k:'hb',     name:'3. Hidrogénkötés', draw:drawHB}
+  {k:'hb',     name:'3. Hidrogénkötés', draw:drawHB},
+  {k:'str',    name:'4. Erősségek', draw:drawStr}
 ];
 let mode = 'london';
 
 const INFO = {
-  london: () => `Minden atomban és molekulában mozognak az elektronok. Egy pillanatra az elektronfelhő <b>kicsit az egyik oldalra tolódik</b>: így az atom egy pillanatra <b>dipólus</b> lesz (δ−/δ+). Ez a szomszéd atom elektronjait is eltolja (<b>indukált dipólus</b>), és a két atom között gyenge vonzás lép fel. <br><br>
+  london: () => `Minden atomban és molekulában mozognak az elektronok. Egy pillanatra az elektronfelhő <b>kicsit az egyik oldalra tolódik</b>: így az atom egy pillanatra <b>dipólus</b> lesz (−/+). Ez a szomszéd atom elektronjait is eltolja (<b>indukált dipólus</b>), és a két atom között gyenge vonzás lép fel. <br><br>
     Minél <b>nagyobb az elektronfelhő</b> (több elektron), annál könnyebben torzul, ezért annál erősebb a vonzás – hasonlítsd össze a He-ot és a Xe-t! Diszperziós kölcsönhatás <b>minden</b> részecske között van, az apoláris részecskék között ez az egyetlen másodlagos kötés.`,
-  dipole: () => `Ha a molekula <b>poláris</b> (pl. HCl: a Cl-nál sűrűbb az elektronfelhő), akkor <b>állandó dipólusa</b> van. A szomszédos molekulák úgy helyezkednek el, hogy az egyik <b>δ+ vége a másik δ− végéhez</b> kerüljön – ezt jelzik a narancs szaggatott vonalak.`,
+  dipole: () => `Ha a molekula <b>poláris</b> (pl. HCl: a Cl-nál sűrűbb az elektronfelhő), akkor <b>állandó dipólusa</b> van. A szomszédos molekulák úgy helyezkednek el, hogy az egyik <b>+ vége a másik − végéhez</b> kerüljön – ezt jelzik a narancs szaggatott vonalak.`,
   hb: () => { const d = HB[hk]; return d.ok
-    ? `Hidrogénkötés akkor jön létre, ha egy <b>H atom nagyon elektronegatív atomhoz (F, O vagy N)</b> kapcsolódik, és a szomszéd molekulán van <b>nemkötő elektronpár</b>. A H ekkor erősen δ+, és vonzódik a másik molekula elektronpárjához. A hidrogénkötés az egyik legerősebb másodlagos kötés – de még mindig sokkal gyengébb, mint a kovalens kötés.`
-    : `<b>Nincs hidrogénkötés.</b> ${d.why}<br><br>Hidrogénkötés csak akkor van, ha a H-hez kötött atom F, O vagy N (és a szomszéd molekulán van nemkötő elektronpár). Próbáld ki a H₂O-t, az NH₃-t vagy a HF-et!`; }
+    ? `Hidrogénkötés akkor jön létre, ha egy <b>H atom nagyon elektronegatív atomhoz (F, O vagy N)</b> kapcsolódik, és a szomszéd molekulán van <b>nemkötő elektronpár</b>. A H ekkor erősen pozitív (+), és vonzódik a másik molekula elektronpárjához. A hidrogénkötés az egyik legerősebb másodlagos kötés – de még mindig sokkal gyengébb, mint a kovalens kötés.`
+    : `<b>Nincs hidrogénkötés.</b> ${d.why}<br><br>Hidrogénkötés csak akkor van, ha a H-hez kötött atom F, O vagy N (és a szomszéd molekulán van nemkötő elektronpár). Próbáld ki a H₂O-t, az NH₃-t vagy a HF-et!`; },
+  str: () => `A másodlagos kötések <b>általában sokkal gyengébbek</b>, mint az elsődleges (kovalens, ionos, fémes) kötések. Ezért olvadáskor és forráskor a molekulák csak <b>eltávolodnak egymástól</b>, de nem esnek szét atomokra. A másodlagos kötések közül általában a hidrogénkötés a legerősebb, de a tartományok átfedhetnek: a diszperziós és a dipólus–dipólus kölcsönhatás tartománya nagyrészt azonos, nagy, sok elektronos molekuláknál a diszperziós kölcsönhatás akár erősebb is lehet.`
 };
 
 function btnRow(items, cur, onPick){
